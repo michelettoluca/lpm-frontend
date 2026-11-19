@@ -29,6 +29,9 @@ type Row = {
   rank: number;
   player_id: number;
   player_name: string;
+  /** The real name, split; empty when only the account handle is on file. */
+  first_name?: string;
+  last_name?: string;
   points: number;
   wins: number;
   losses: number;
@@ -256,14 +259,21 @@ export function EventDecks({ eventId, eventName }: { eventId: number; eventName:
   );
 }
 
+/** "Davide", "Rapacciuolo"; a player with no real name on file keeps the name we show, as the first name. */
+function splitName(r: Row): [string, string] {
+  const first = r.first_name?.trim() ?? "";
+  const last = r.last_name?.trim() ?? "";
+  return first || last ? [first, last] : [r.player_name, ""];
+}
+
 /** Standings with decks; a player without one is Non Disponibile, as Lega Pauper Italia counts them. */
 function exportCsv(results: Results, eventName: string) {
   const quote = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = [
-    ["Posizione", "Giocatore", "Punti", "Vittorie", "Sconfitte", "Pareggi", "Bye", "Archetipo", "ID archetipo LPI"],
+    ["Posizione", "Nome", "Cognome", "Punti", "Vittorie", "Sconfitte", "Pareggi", "Bye", "Archetipo", "ID archetipo LPI"],
     ...results.rows.map((r) => [
       r.rank,
-      r.player_name,
+      ...splitName(r),
       r.points,
       r.wins,
       r.losses,
