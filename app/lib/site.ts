@@ -349,6 +349,8 @@ export type SeasonChoice = {
   /** Every season, most recent first. */
   seasons: Season[];
   selected: number | "tutte";
+  /** The season the backend marks active, if any. */
+  active: number | null;
   /** Season ids for the API; empty means every season. */
   ids: number[];
 };
@@ -360,17 +362,24 @@ export type SeasonChoice = {
 export async function chooseSeason(param: string | string[] | undefined): Promise<SeasonChoice> {
   const [all, active] = await Promise.all([getSeasons(), getActiveSeason()]);
   const seasons = [...all].sort((a, b) => b.started_at.localeCompare(a.started_at));
+  const current = active?.id ?? null;
   const wanted = Array.isArray(param) ? param[0] : param;
-  if (wanted === "tutte") return { seasons, selected: "tutte", ids: [] };
+  if (wanted === "tutte") return { seasons, selected: "tutte", active: current, ids: [] };
   const chosen = seasons.find((s) => String(s.id) === wanted) ?? active ?? seasons[0];
-  return chosen ? { seasons, selected: chosen.id, ids: [chosen.id] } : { seasons, selected: "tutte", ids: [] };
+  return chosen
+    ? { seasons, selected: chosen.id, active: current, ids: [chosen.id] }
+    : { seasons, selected: "tutte", active: current, ids: [] };
 }
 
 export type StatsData = { choice: SeasonChoice; matrix: MatchupMatrix | null };
 
-/** The league's matchup matrix for the current season, the one the backend marks active. */
-export async function getStatsData(): Promise<StatsData> {
-  const choice = await chooseSeason(undefined);
+/**
+ * The league's matchup matrix for a season id or "tutte"; without one, for
+ * the season the backend marks active. The season is in the path, not the
+ * query, so each choice is rendered once and served from the cache.
+ */
+export async function getStatsData(param?: string): Promise<StatsData> {
+  const choice = await chooseSeason(param);
   return { choice, matrix: await getMatchups({ seasons: choice.ids }) };
 }
 
