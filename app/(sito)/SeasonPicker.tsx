@@ -2,14 +2,17 @@ import Link from "next/link";
 import type { SeasonChoice } from "@/app/lib/site";
 import { ITALIANO, type Parole } from "./parole";
 
-/** Links to the same page for each season, and for all of them together. */
+/**
+ * Links to the same page for each season, and for all of them together:
+ * `?stagione=` on `href`, or the address `href` gives for a season id or "tutte".
+ */
 export function SeasonPicker({
   choice,
   href,
   words: w = ITALIANO.seasons,
 }: {
   choice: SeasonChoice;
-  href: string;
+  href: string | ((key: string) => string);
   /** Its words, for a page in another language. */
   words?: Parole["seasons"];
 }) {
@@ -23,7 +26,7 @@ export function SeasonPicker({
       {options.map((o) => (
         <Link
           key={o.key}
-          href={`${href}?stagione=${o.key}`}
+          href={typeof href === "string" ? `${href}?stagione=${o.key}` : href(o.key)}
           scroll={false}
           aria-current={o.on ? "page" : undefined}
           className={`rg-badge min-h-9 ${o.on ? "rg-badge-o" : ""}`}
