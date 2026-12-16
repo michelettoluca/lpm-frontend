@@ -86,6 +86,7 @@ const SKIP_REASONS: Record<MeleeSyncResult["skipped"][number]["reason"], string>
   no_tournament: "manca l'ID del torneo Melee: aggiungilo dalla pagina della tappa",
   not_ended: "il torneo su melee.gg non è ancora concluso",
   failed: "import non riuscito",
+  homonyms: "c'è un account nuovo con il nome di un giocatore che abbiamo già: importala dalla sua pagina per dire chi è",
 };
 
 /** What a sync did, for the toast. */

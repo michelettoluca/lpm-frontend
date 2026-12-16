@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { dateTile, getPlayerData, getPlayerDecksData } from "@/app/lib/site";
 import { ArchetypeBars } from "../../ArchetypeBars";
@@ -59,6 +59,8 @@ export default async function PlayerPage(props: PageProps<"/giocatori/[id]">) {
   const { stagione } = await props.searchParams;
   const [p, d] = await Promise.all([getPlayerData(id), getPlayerDecksData(id, stagione)]);
   if (!p) notFound();
+  // Merged into another player: the API answered with that one.
+  if (String(p.id) !== id) redirect(`/giocatori/${p.id}`);
   // Italian, or for Davide Rapacciuolo, Neapolitan (the easter eggs).
   const w = paroleFor(id);
   const deckSeason = d.choice.seasons.find((x) => x.id === d.choice.selected);

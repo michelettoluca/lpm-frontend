@@ -158,5 +158,13 @@ function conflictText(message: string) {
     return "I risultati della tappa vengono da un altro torneo Melee: reimpostali prima di cambiarlo.";
   if (message.includes("played as another melee tournament"))
     return "La tappa è associata a un altro torneo Melee: si importano solo i suoi risultati.";
+  if (message.includes("played the same event")) {
+    const event = message.split("played the same event: ")[1];
+    return `I due profili hanno giocato la stessa tappa${event ? ` (${event})` : ""}: sono due persone diverse e non si possono unire.`;
+  }
+  if (message.includes("belongs to another player"))
+    return "Questo username è già di un altro giocatore. Se è la stessa persona, unisci i due profili.";
+  if (message.includes("only username"))
+    return "È l'unico username del giocatore: senza, i prossimi import non lo riconoscerebbero più.";
   return "Il torneo è già stato importato oppure la tappa ha già dei risultati. Aggiorna la pagina e controlla la tappa.";
 }

@@ -245,7 +245,7 @@ const SETTINGS: NavItem = {
   href: "/admin/seasons",
   label: "Impostazioni",
   icon: <Icon d="M10 3.5v2M10 14.5v2M3.5 10h2M14.5 10h2M5.4 5.4l1.4 1.4M13.2 13.2l1.4 1.4M5.4 14.6l1.4-1.4M13.2 6.8l1.4-1.4M12.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" />,
-  match: (path) => ["/admin/seasons", "/admin/lpi", "/admin/admins", "/admin/advanced"].some((p) => path.startsWith(p)),
+  match: (path) => ["/admin/seasons", "/admin/players", "/admin/lpi", "/admin/team", "/admin/admins", "/admin/advanced"].some((p) => path.startsWith(p)),
 };
 
 const ALL_NAV = [OVERVIEW, EVENTS, LIVE, SETTINGS];

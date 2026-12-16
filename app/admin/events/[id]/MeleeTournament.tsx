@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { AdminError, ImportResult, ManagedEvent } from "@/app/lib/adminTypes";
+import type { AdminError, Homonym, Identities, ImportResult, ManagedEvent } from "@/app/lib/adminTypes";
 import { meleeTournamentId, meleeTournamentUrl } from "@/app/lib/melee";
 import { useAdmin } from "../../AdminShell";
 import { startTappa } from "../../declarations/shared";
@@ -10,6 +10,7 @@ import { ErrorPanel } from "../../ErrorPanel";
 import { BUTTON, BUTTON_GHOST, BUTTON_PRIMARY, notify } from "../../dashboardUi";
 import { isPast, useIsLive } from "../../eventDisplay";
 import { CONTROL, CONTROL_INVALID } from "../../fields";
+import { HomonymsDialog } from "./HomonymsDialog";
 
 /**
  * A tappa before its results: the Melee tournament it is played as, and the
@@ -24,6 +25,8 @@ export function MeleeTournament({ event }: { event: ManagedEvent }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"save" | "live" | "import" | null>(null);
   const [error, setError] = useState<AdminError | null>(null);
+  // New accounts with a name we know: the import waits for who they are.
+  const [homonyms, setHomonyms] = useState<Homonym[] | null>(null);
   const parsed = meleeTournamentId(text);
   const invalid = text.trim() !== "" && parsed === null;
 
@@ -76,19 +79,24 @@ export function MeleeTournament({ event }: { event: ManagedEvent }) {
     );
   }
 
-  async function importResults() {
+  async function importResults(identities?: Identities) {
     setBusy("import");
     setError(null);
     const res = await call<ImportResult>("/api/admin/import/melee-api", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event_id: event.id }),
+      body: JSON.stringify({ event_id: event.id, identities }),
     });
     if (!res.ok) {
       setBusy(null);
-      setError(res.error);
+      if (res.error.homonyms?.length) setHomonyms(res.error.homonyms);
+      else {
+        setHomonyms(null);
+        setError(res.error);
+      }
       return;
     }
+    setHomonyms(null);
     // The page turns into the standings with their decks.
     await refresh();
     setBusy(null);
@@ -185,6 +193,15 @@ export function MeleeTournament({ event }: { event: ManagedEvent }) {
             </p>
           </>
         )
+      )}
+
+      {homonyms && (
+        <HomonymsDialog
+          homonyms={homonyms}
+          busy={busy === "import"}
+          onClose={() => setHomonyms(null)}
+          onConfirm={(identities) => void importResults(identities)}
+        />
       )}
 
       {error && (
