@@ -38,7 +38,30 @@ export type AdminError = {
   message: string;
   /** Form field the message concerns, when it can be attributed to one. */
   field?: ImportField;
+  /** New accounts an import needs an answer about before it can go through. */
+  homonyms?: Homonym[];
 };
+
+/** A player with every Melee username they go by. */
+export type AdminPlayer = {
+  id: number;
+  display_name: string;
+  usernames: string[];
+  events_played: number;
+  last_played_at: string | null;
+};
+
+/** Someone in a tournament whose account is new but whose name is like that of players we have. */
+export type Homonym = {
+  /** What an answer is keyed by. */
+  registration_id: number;
+  username: string;
+  name: string;
+  candidates: AdminPlayer[];
+};
+
+/** Who new accounts belong to: registration id → player id, or 0 for someone new. */
+export type Identities = Record<string, number>;
 
 /** A dashboard account. Only the super admin manages other admins. */
 export type AdminAccount = { id: number; email: string; is_super: boolean };
@@ -108,7 +131,7 @@ export type MeleeTournament = {
   same_day: boolean;
 };
 
-export type MeleeSyncSkipReason = "no_tournament" | "not_ended" | "failed";
+export type MeleeSyncSkipReason = "no_tournament" | "not_ended" | "failed" | "homonyms";
 
 export type MeleeSyncResult = {
   imported: { event_id: number; event_name: string; tournament_id: number }[];

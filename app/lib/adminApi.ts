@@ -9,7 +9,7 @@
  * blocked at preflight regardless of where the key came from.
  */
 
-import type { AdminAccount, AdminError, AdminSession, ImportField } from "./adminTypes";
+import type { AdminAccount, AdminError, AdminSession, Homonym, Identities, ImportField } from "./adminTypes";
 
 // LPM_API_BASE points a local dev server at a local backend.
 const BASE = process.env.LPM_API_BASE ?? "https://api.legapaupermilano.it";
@@ -44,7 +44,7 @@ function fieldForMessage(message: string): ImportField | undefined {
   return undefined;
 }
 
-async function readError(res: Response): Promise<string> {
+async function readError(res: Response): Promise<{ message: string; homonyms?: Homonym[] }> {
   const text = await res.text();
   try {
     const parsed: unknown = JSON.parse(text);
@@ -53,12 +53,13 @@ async function readError(res: Response): Promise<string> {
       parsed !== null &&
       typeof (parsed as { error?: unknown }).error === "string"
     ) {
-      return (parsed as { error: string }).error;
+      const { error, homonyms } = parsed as { error: string; homonyms?: Homonym[] };
+      return { message: error, homonyms: Array.isArray(homonyms) ? homonyms : undefined };
     }
   } catch {
     // Not JSON — fall through and surface whatever the server sent.
   }
-  return text.trim() || `request failed with status ${res.status}`;
+  return { message: text.trim() || `request failed with status ${res.status}` };
 }
 
 function classify(status: number, message: string): AdminError {
@@ -113,8 +114,8 @@ export async function adminFetch<T>(
   }
 
   if (!res.ok) {
-    const message = await readError(res);
-    return { ok: false, status: res.status, error: classify(res.status, message) };
+    const { message, homonyms } = await readError(res);
+    return { ok: false, status: res.status, error: { ...classify(res.status, message), homonyms } };
   }
 
   return { ok: true, status: res.status, data: (await res.json()) as T };
@@ -153,9 +154,13 @@ export function logout(token: string): Promise<AdminResult<{ ok: true }>> {
   return adminFetch("/auth/logout", token, { method: "POST" });
 }
 
-/** Import tappa `eventId`'s results from the Melee tournament it is played as. */
-export function meleeApiImportPath(eventId: number): string {
-  return `/admin/import/melee/api?event_id=${eventId}`;
+/**
+ * Import tappa `eventId`'s results from the Melee tournament it is played as.
+ * `identities` answers an earlier refusal that listed homonyms.
+ */
+export function meleeApiImportPath(eventId: number, identities?: Identities): string {
+  const answers = identities ? `&identities=${encodeURIComponent(JSON.stringify(identities))}` : "";
+  return `/admin/import/melee/api?event_id=${eventId}${answers}`;
 }
 
 /** Import every past tappa from the Melee tournament it is played as. */
